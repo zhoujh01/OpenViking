@@ -6,6 +6,7 @@ import asyncio
 import json
 import subprocess
 import sys
+import time
 from contextlib import nullcontext
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -61,6 +62,121 @@ def test_generated_doc_url_uses_account_feishu_domain():
     assert accessor._build_feishu_doc_url("doc", "token") == (
         "https://open.larksuite.com/docs/token"
     )
+
+
+@pytest.mark.parametrize("entry", ["api", "raw", "stream"])
+@pytest.mark.parametrize(
+    ("codes", "delays", "expected_code"),
+    [
+        ([99991400, 99991400, 0], [1, 2], 0),
+        ([99991400, 99991400, 99991400, 99991400], [1, 2, 4], 99991400),
+        ([99991400, 99991679], [1], 99991679),
+        ([99991679], [], 99991679),
+        ([0], [], 0),
+    ],
+)
+def test_feishu_rate_limit_retry(monkeypatch, entry, codes, delays, expected_code):
+    _install_fake_lark_modules(monkeypatch)
+    accessor = FeishuAccessor()
+    _use_fake_client(monkeypatch, accessor, SimpleNamespace())
+    responses = iter(codes)
+    calls = []
+    sleeps = []
+    monkeypatch.setattr(time, "sleep", sleeps.append)
+
+    def send(*args):
+        calls.append(args)
+        code = next(responses)
+        if entry == "api":
+            return SimpleNamespace(code=code, msg="rate limited" if code else "", data="body")
+        if code:
+            return _FakeRawResponse(
+                json.dumps({"code": code, "msg": "request failed"}).encode(),
+                headers={"content-type": "application/json"},
+            )
+        # A downloaded JSON file may itself contain an API-like error code.
+        return _FakeRawResponse(
+            b'{"code":99991400,"msg":"file contents"}',
+            headers={"content-type": "application/json", "content-disposition": "attachment"},
+        )
+
+    request = SimpleNamespace(uri="/open-apis/drive/v1/files/token/download")
+    if entry == "api":
+        response = accessor._call_api(send, request, "u-test")
+    else:
+        monkeypatch.setattr(_FakeTransport, "execute", send)
+        response = accessor._call_raw_api(
+            SimpleNamespace(_config=SimpleNamespace()),
+            request,
+            "u-test",
+            max_bytes=1024 if entry == "stream" else None,
+        )
+        if expected_code == 0:
+            assert response.raw.content == b'{"code":99991400,"msg":"file contents"}'
+
+    assert response.code == expected_code
+    assert sleeps == delays
+    assert len(calls) == len(codes)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("codes", "delays", "expected_code"),
+    [
+        ([99991400, 99991400, 0], [1, 2], 0),
+        ([99991400, 99991400, 99991400, 99991400], [1, 2, 4], 99991400),
+        ([99991679], [], 99991679),
+        ([99991400], [1], None),
+    ],
+)
+async def test_feishu_export_download_rate_limit_retry(monkeypatch, codes, delays, expected_code):
+    import httpx
+    import lark_oapi as lark
+    from lark_oapi.core.model import RequestOption
+
+    accessor = FeishuAccessor()
+    responses = iter(codes)
+    calls = []
+    sleep = AsyncMock(side_effect=asyncio.CancelledError if expected_code is None else None)
+    monkeypatch.setattr(asyncio, "sleep", sleep)
+    monkeypatch.setattr(accessor, "_raw_request_option", lambda *args: RequestOption())
+
+    def send(request):
+        calls.append(request)
+        code = next(responses)
+        if code:
+            return httpx.Response(200, json={"code": code, "msg": "request failed"})
+        return httpx.Response(200, content=b"pptx-body")
+
+    http_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx,
+        "AsyncClient",
+        lambda **kwargs: http_client(**kwargs, transport=httpx.MockTransport(send)),
+    )
+    request = (
+        lark.BaseRequest.builder()
+        .http_method(lark.HttpMethod.GET)
+        .uri("/open-apis/drive/v1/export_tasks/file/download")
+        .build()
+    )
+    download = accessor._download_export_file(
+        SimpleNamespace(_config=SimpleNamespace(domain="https://open.feishu.cn", timeout=10)),
+        request,
+        "u-test",
+        max_bytes=1024,
+    )
+
+    if expected_code is None:
+        with pytest.raises(asyncio.CancelledError):
+            await download
+    else:
+        response = await download
+        assert response.code == expected_code
+    assert [call.args[0] for call in sleep.await_args_list] == delays
+    assert len(calls) == len(codes)
+    if expected_code == 0:
+        assert response.raw.content == b"pptx-body"
 
 
 class _FakeRequestOption:
