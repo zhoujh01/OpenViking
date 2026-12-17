@@ -1944,14 +1944,14 @@ class FeishuAccessor(DataAccessor):
 
     @staticmethod
     def _rate_limit_retry_delay(response, attempt: int) -> Optional[int]:
-        if response.code != 99991400 or attempt >= 3:
+        if response.code != 99991400 or attempt >= 5:
             return None
         delay = 2**attempt
-        logger.warning("Feishu API rate limited (99991400); retry %s/3 in %ss", attempt + 1, delay)
+        logger.warning("Feishu API rate limited (99991400); retry %s/5 in %ss", attempt + 1, delay)
         return delay
 
     def _call_api(self, method, request, feishu_access_token: Optional[str] = None):
-        for attempt in range(4):
+        for attempt in range(6):
             option = self._user_request_option(feishu_access_token)
             if option is None and self._require_session().tenant_access_token:
                 from lark_oapi.core.model import RequestOption
@@ -2060,7 +2060,7 @@ class FeishuAccessor(DataAccessor):
         from lark_oapi.core.http.transport import _build_header, _build_url
         from lark_oapi.core.model import RawResponse
 
-        for attempt in range(4):
+        for attempt in range(6):
             option = await asyncio.to_thread(
                 self._raw_request_option, client, request, feishu_access_token
             )
@@ -2107,7 +2107,7 @@ class FeishuAccessor(DataAccessor):
         """Execute a raw Lark request without JSON-decoding successful file bodies."""
         from lark_oapi.core.http import Transport
 
-        for attempt in range(4):
+        for attempt in range(6):
             option = self._raw_request_option(client, request, feishu_access_token)
             if max_bytes is not None:
                 raw_resp = self._stream_download(client._config, request, option, max_bytes)
