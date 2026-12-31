@@ -8,11 +8,11 @@ from openviking_cli.utils.jev import validate_jev_api_url
 
 
 class RerankConfig(BaseModel):
-    """Configuration for rerank API. Supports VikingDB, Cohere, OpenAI-compatible, LiteLLM, and Jev (TypeSafe) providers."""
+    """Configuration for rerank API. Supports VikingDB, Viking knowledge-base, Cohere, OpenAI-compatible, LiteLLM, and Jev (TypeSafe) providers."""
 
     provider: Optional[str] = Field(
         default=None,
-        description="Rerank provider: 'vikingdb', 'cohere', 'openai', 'litellm', or 'jev'. Auto-detected from config if omitted.",
+        description="Rerank provider: 'vikingdb', 'viking_knowledge', 'cohere', 'openai', 'litellm', or 'jev'. Auto-detected from config if omitted.",
     )
 
     # VikingDB fields
@@ -20,7 +20,12 @@ class RerankConfig(BaseModel):
     sk: Optional[str] = Field(default=None, description="VikingDB Secret Key")
     host: Optional[str] = Field(
         default=None,
-        description="VikingDB API host; resolved from 'region' when omitted (e.g. BytePlus uses api-vikingdb.vikingdb.ap-southeast-1.bytepluses.com)",
+        description=(
+            "VikingDB API host; resolved from 'region' when omitted (e.g. BytePlus uses "
+            "api-vikingdb.vikingdb.ap-southeast-1.bytepluses.com). For 'viking_knowledge' "
+            "defaults to api-knowledgebase.mlp.cn-beijing.volces.com; use multi-cloud.byted.org "
+            "for the ByteCloud proxy."
+        ),
     )
     region: str = Field(
         default="cn-beijing",
@@ -28,6 +33,14 @@ class RerankConfig(BaseModel):
     )
     model_name: str = Field(default="doubao-seed-rerank", description="Rerank model name")
     model_version: str = Field(default="251028", description="Rerank model version")
+    instruction: Optional[str] = Field(
+        default=None,
+        max_length=1024,
+        description=(
+            "Optional rerank instruction for 'viking_knowledge' (max 1024 chars; "
+            "only effective for doubao-seed-rerank)"
+        ),
+    )
 
     # Shared provider fields
     api_key: Optional[str] = Field(
@@ -123,6 +136,7 @@ class RerankConfig(BaseModel):
 
         if provider and provider not in [
             "vikingdb",
+            "viking_knowledge",
             "cohere",
             "openai",
             "litellm",
@@ -130,7 +144,7 @@ class RerankConfig(BaseModel):
         ]:
             raise ValueError(
                 "Rerank provider must be one of "
-                "['vikingdb', 'cohere', 'openai', 'litellm', 'jev'], got "
+                "['vikingdb', 'viking_knowledge', 'cohere', 'openai', 'litellm', 'jev'], got "
                 f"'{provider}'"
             )
         if provider == "openai":
@@ -148,6 +162,9 @@ class RerankConfig(BaseModel):
         if provider == "vikingdb":
             if not self.ak or not self.sk:
                 raise ValueError("VikingDB rerank provider requires 'ak' and 'sk'")
+        if provider == "viking_knowledge":
+            if not self.ak or not self.sk:
+                raise ValueError("Viking knowledge rerank provider requires 'ak' and 'sk'")
         return self
 
     def is_available(self) -> bool:
@@ -159,6 +176,6 @@ class RerankConfig(BaseModel):
             return self.api_key is not None and self.api_base is not None
         if p == "litellm":
             return self.model is not None
-        if p == "vikingdb":
+        if p in ("vikingdb", "viking_knowledge"):
             return self.ak is not None and self.sk is not None
         return False

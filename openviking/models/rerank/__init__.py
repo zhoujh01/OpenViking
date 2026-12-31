@@ -5,6 +5,7 @@ Rerank models for OpenViking.
 
 Provides rerank functionality for hierarchical retrieval with multiple provider support:
 - vikingdb: VikingDB's native rerank service
+- viking_knowledge: Volcengine knowledge-base rerank service
 - cohere: Cohere Rerank v3.5 API
 - litellm: LiteLLM rerank (supports multiple providers)
 - openai: OpenAI-compatible rerank API
@@ -16,6 +17,7 @@ from openviking.models.rerank.cohere_rerank import CohereRerankClient
 from openviking.models.rerank.jev_rerank import JevRerankClient
 from openviking.models.rerank.litellm_rerank import LiteLLMRerankClient
 from openviking.models.rerank.openai_rerank import OpenAIRerankClient
+from openviking.models.rerank.viking_knowledge_rerank import VikingKnowledgeRerankClient
 from openviking.models.rerank.volcengine_rerank import RerankClient
 
 __all__ = [
@@ -25,4 +27,5 @@ __all__ = [
     "JevRerankClient",
     "LiteLLMRerankClient",
     "OpenAIRerankClient",
+    "VikingKnowledgeRerankClient",
 ]

@@ -90,6 +90,21 @@ All four blocks validate independently; omitting `query_planner` falls back to `
 }
 ```
 
+`viking_knowledge` calls the knowledge-base rerank API (`POST /api/knowledge/service/rerank`) and must be selected explicitly (`provider: "viking_knowledge"`):
+
+```json
+"rerank": {
+  "provider": "viking_knowledge",
+  "ak": "service_account=${SERVICE_ACCOUNT};main_account_id=${MAIN_ACCOUNT_ID};sts_type=samlSts;volc_host=api-knowledgebase.mlp.cn-beijing.volces.com",
+  "sk": "${SERVICE_ACCOUNT_SECRET}",
+  "host": "multi-cloud.byted.org",
+  "region": "ap-southeast-1",
+  "model_name": "doubao-seed-rerank"
+}
+```
+
+For direct access omit `host` (defaults to `api-knowledgebase.mlp.cn-beijing.volces.com`), use `region: "cn-beijing"`, and set `ak`/`sk` to a regular Volcengine AK/SK. `instruction` is optional (≤1024 chars, only effective for `doubao-seed-rerank`).
+
 <table class="ov-grouped-table">
   <thead>
     <tr><th>Section</th><th>Key</th><th>Default</th><th>Description</th></tr>
@@ -192,17 +207,17 @@ All four blocks validate independently; omitting `query_planner` falls back to `
       <td class="ov-group" rowspan="5"><code>rerank</code></td>
       <td class="ov-key"><code>provider</code></td>
       <td class="ov-def">Auto</td>
-      <td><code>vikingdb</code>, <code>openai</code>, <code>cohere</code>, <code>litellm</code>, <code>jev</code> (no <code>credentials</code> or <code>max_retries</code>)</td>
+      <td><code>vikingdb</code>, <code>viking_knowledge</code>, <code>openai</code>, <code>cohere</code>, <code>litellm</code>, <code>jev</code> (<code>viking_knowledge</code> must be explicit; no <code>credentials</code> or <code>max_retries</code>)</td>
     </tr>
     <tr>
       <td class="ov-key"><code>ak</code> / <code>sk</code> / <code>region</code> / <code>host</code></td>
       <td class="ov-def"><code>cn-beijing</code></td>
-      <td>VikingDB auth and data host (BytePlus uses <code>ap-southeast-1</code> + host)</td>
+      <td>VikingDB auth and data host (BytePlus uses <code>ap-southeast-1</code> + host); <code>viking_knowledge</code> defaults to <code>api-knowledgebase.mlp.cn-beijing.volces.com</code> and uses <code>multi-cloud.byted.org</code> behind the ByteCloud proxy</td>
     </tr>
     <tr>
       <td class="ov-key"><code>model_name</code> / <code>model_version</code></td>
       <td class="ov-def"><code>doubao-seed-rerank</code></td>
-      <td>VikingDB Rerank model &amp; version (default <code>251028</code>); others use <code>api_key</code> / <code>api_base</code> / <code>model</code></td>
+      <td>VikingDB Rerank model &amp; version (default <code>251028</code>); others use <code>api_key</code> / <code>api_base</code> / <code>model</code>; <code>viking_knowledge</code> also supports <code>instruction</code> (≤1024 chars, only effective for <code>doubao-seed-rerank</code>)</td>
     </tr>
     <tr>
       <td class="ov-key"><code>threshold</code></td>
@@ -245,6 +260,7 @@ All four blocks validate independently; omitting `query_planner` falls back to `
 | VLM | `openai` / `openai-codex` | `https://api.openai.com/v1` or Codex OAuth | `gpt-5.4` / `gpt-5.6-terra` | `reasoning_effort`; omit `api_key` with OAuth |
 | VLM | `kimi` / `glm` / `litellm` (Ollama) | Plan endpoint or `http://127.0.0.1:11434` | `kimi-code` / `glm-5v-turbo` / `ollama/llama3.1` | Ollama: `extra_request_body: {"think": false}` |
 | Rerank | `openai` / `cohere` / `litellm` / `jev` | Provider `api_key` (`openai` also requires `api_base`) | Per provider | `jev` supports `api_url`, `mode: "noul"\|"choice"` |
+| Rerank | `viking_knowledge` | `ak` / `sk` (proxy: composite AK + `host: "multi-cloud.byted.org"`) | `doubao-seed-rerank` | Default host `api-knowledgebase.mlp.cn-beijing.volces.com`; optional `instruction` |
 
 Other compatible providers (`dashscope`, `minimax`, `cohere`, `litellm`) take `provider`, `api_base`, and credentials. See [Cloud Providers](../../operate/deployment/cloud-providers.md) for BytePlus ModelArk and VikingDB endpoints.
 

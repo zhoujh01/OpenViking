@@ -4070,7 +4070,7 @@
       "type": "object"
     },
     "RerankConfig": {
-      "description": "Configuration for rerank API. Supports VikingDB, Cohere, OpenAI-compatible, LiteLLM, and Jev (TypeSafe) providers.",
+      "description": "Configuration for rerank API. Supports VikingDB, Viking knowledge-base, Cohere, OpenAI-compatible, LiteLLM, and Jev (TypeSafe) providers.",
       "properties": {
         "ak": {
           "anyOf": [
@@ -4156,8 +4156,22 @@
             }
           ],
           "default": null,
-          "description": "VikingDB API host; resolved from 'region' when omitted (e.g. BytePlus uses api-vikingdb.vikingdb.ap-southeast-1.bytepluses.com)",
+          "description": "VikingDB API host; resolved from 'region' when omitted (e.g. BytePlus uses api-vikingdb.vikingdb.ap-southeast-1.bytepluses.com). For 'viking_knowledge' defaults to api-knowledgebase.mlp.cn-beijing.volces.com; use multi-cloud.byted.org for the ByteCloud proxy.",
           "title": "Host"
+        },
+        "instruction": {
+          "anyOf": [
+            {
+              "maxLength": 1024,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional rerank instruction for 'viking_knowledge' (max 1024 chars; only effective for doubao-seed-rerank)",
+          "title": "Instruction"
         },
         "log_payloads": {
           "default": false,
@@ -4220,7 +4234,7 @@
             }
           ],
           "default": null,
-          "description": "Rerank provider: 'vikingdb', 'cohere', 'openai', 'litellm', or 'jev'. Auto-detected from config if omitted.",
+          "description": "Rerank provider: 'vikingdb', 'viking_knowledge', 'cohere', 'openai', 'litellm', or 'jev'. Auto-detected from config if omitted.",
           "title": "Provider"
         },
         "region": {

@@ -276,6 +276,24 @@
         "model": "typesafe-ai/jev",
         "threshold": 0.1
     },
+    "rerank_viking_knowledge_example": {
+        "_comment": "For the Volcengine knowledge-base rerank API (direct):",
+        "provider": "viking_knowledge",
+        "ak": "{your-ak}",
+        "sk": "{your-sk}",
+        "model_name": "doubao-seed-rerank",
+        "threshold": 0.1
+    },
+    "rerank_viking_knowledge_proxy_example": {
+        "_comment": "For the ByteCloud multi-cloud proxy: ak is the composite service-account string and host is multi-cloud.byted.org:",
+        "provider": "viking_knowledge",
+        "ak": "service_account={service-account};main_account_id={main-account-id};sts_type=samlSts;volc_host=api-knowledgebase.mlp.cn-beijing.volces.com",
+        "sk": "{service-account-secret}",
+        "host": "multi-cloud.byted.org",
+        "region": "ap-southeast-1",
+        "model_name": "doubao-seed-rerank",
+        "threshold": 0.1
+    },
     "rules": {
         "jev_rule_matcher": {
             "provider": "typesafe",

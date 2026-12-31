@@ -90,6 +90,21 @@ openviking-server --config /path/to/ov.conf
 }
 ```
 
+`viking_knowledge` 对接知识库 rerank 接口（`POST /api/knowledge/service/rerank`），需显式指定 `provider: "viking_knowledge"`：
+
+```json
+"rerank": {
+  "provider": "viking_knowledge",
+  "ak": "service_account=${SERVICE_ACCOUNT};main_account_id=${MAIN_ACCOUNT_ID};sts_type=samlSts;volc_host=api-knowledgebase.mlp.cn-beijing.volces.com",
+  "sk": "${SERVICE_ACCOUNT_SECRET}",
+  "host": "multi-cloud.byted.org",
+  "region": "ap-southeast-1",
+  "model_name": "doubao-seed-rerank"
+}
+```
+
+直连时省略 `host`（默认 `api-knowledgebase.mlp.cn-beijing.volces.com`），`region` 用 `cn-beijing`，`ak`/`sk` 填普通火山 AK/SK；`instruction` 可选（≤1024 字符，仅 `doubao-seed-rerank` 生效）。
+
 <table class="ov-grouped-table">
   <thead>
     <tr><th>模块</th><th>配置项</th><th>默认值</th><th>说明</th></tr>
@@ -192,17 +207,17 @@ openviking-server --config /path/to/ov.conf
       <td class="ov-group" rowspan="5"><code>rerank</code></td>
       <td class="ov-key"><code>provider</code></td>
       <td class="ov-def">自动推断</td>
-      <td><code>vikingdb</code>、<code>openai</code>、<code>cohere</code>、<code>litellm</code>、<code>jev</code>（不支持 <code>credentials</code> 与 <code>max_retries</code>）</td>
+      <td><code>vikingdb</code>、<code>viking_knowledge</code>、<code>openai</code>、<code>cohere</code>、<code>litellm</code>、<code>jev</code>（<code>viking_knowledge</code> 需显式指定，不支持 <code>credentials</code> 与 <code>max_retries</code>）</td>
     </tr>
     <tr>
       <td class="ov-key"><code>ak</code> / <code>sk</code> / <code>region</code> / <code>host</code></td>
       <td class="ov-def"><code>cn-beijing</code></td>
-      <td>VikingDB 鉴权与数据面地址（BytePlus 设 <code>ap-southeast-1</code> 及对应 host）</td>
+      <td>VikingDB 鉴权与数据面地址（BytePlus 设 <code>ap-southeast-1</code> 及对应 host）；<code>viking_knowledge</code> 默认 host 为 <code>api-knowledgebase.mlp.cn-beijing.volces.com</code>，多云代理用 <code>multi-cloud.byted.org</code></td>
     </tr>
     <tr>
       <td class="ov-key"><code>model_name</code> / <code>model_version</code></td>
       <td class="ov-def"><code>doubao-seed-rerank</code></td>
-      <td>VikingDB Rerank 模型与版本（默认 <code>251028</code>）；其他用 <code>api_key</code> / <code>api_base</code> / <code>model</code></td>
+      <td>VikingDB Rerank 模型与版本（默认 <code>251028</code>）；其他用 <code>api_key</code> / <code>api_base</code> / <code>model</code>；<code>viking_knowledge</code> 另支持 <code>instruction</code>（≤1024 字符，仅 <code>doubao-seed-rerank</code> 生效）</td>
     </tr>
     <tr>
       <td class="ov-key"><code>threshold</code></td>
@@ -245,6 +260,7 @@ openviking-server --config /path/to/ov.conf
 | VLM | `openai` / `openai-codex` | `https://api.openai.com/v1` 或 Codex OAuth | `gpt-5.4` / `gpt-5.6-terra` | `reasoning_effort`；Codex OAuth 免 `api_key` |
 | VLM | `kimi` / `glm` / `litellm`（Ollama） | 对应订阅端点或 `http://127.0.0.1:11434` | `kimi-code` / `glm-5v-turbo` / `ollama/llama3.1` | Ollama 设 `extra_request_body: {"think": false}` |
 | Rerank | `openai` / `cohere` / `litellm` / `jev` | 对应 `api_key`（`openai` 另必填 `api_base`） | 按服务商填写 | `jev` 支持 `api_url`、`mode: "noul"\|"choice"` |
+| Rerank | `viking_knowledge` | `ak` / `sk`（多云代理用拼接 AK + `host: "multi-cloud.byted.org"`） | `doubao-seed-rerank` | 默认 host `api-knowledgebase.mlp.cn-beijing.volces.com`；`instruction` 可选 |
 
 其余兼容提供商（`dashscope`、`minimax`、`cohere`、`litellm`）按对应 `provider` 与凭据填入即可；BytePlus ModelArk / VikingDB 端点见[云服务接入](../../operate/deployment/cloud-providers.md)。
 

@@ -212,6 +212,13 @@ class RerankClient(RerankBase):
 
             return JevRerankClient.from_config(config)
 
+        if provider == "viking_knowledge":
+            from openviking.models.rerank.viking_knowledge_rerank import (
+                VikingKnowledgeRerankClient,
+            )
+
+            return VikingKnowledgeRerankClient.from_config(config)
+
         return cls(
             ak=config.ak,
             sk=config.sk,
